@@ -13,6 +13,8 @@ export function Keypad(props: {
   decimals: boolean;
   min: number;
   max: number;
+  /** Cover screen: 3 rows of 4 keys (bigger keys than the usual 4 rows of 3). */
+  wide?: boolean;
   onDone: (v: number) => void;
   onCancel: () => void;
 }) {
@@ -66,7 +68,10 @@ export function Keypad(props: {
     return () => removeEventListener('keydown', on);
   }, []);
 
-  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', props.decimals ? '.' : '', '0', '⌫'];
+  const dot = props.decimals ? '.' : '';
+  const keys = props.wide
+    ? ['1', '2', '3', '⌫', '4', '5', '6', dot, '7', '8', '9', '0']
+    : ['1', '2', '3', '4', '5', '6', '7', '8', '9', dot, '0', '⌫'];
 
   return (
     <>
@@ -80,7 +85,7 @@ export function Keypad(props: {
           </span>
         </div>
         <main class="main">
-          <div class="kp-keys">
+          <div class={`kp-keys ${props.wide ? 'wide' : ''}`}>
             {keys.map((k, i) =>
               k ? (
                 <button type="button" key={k} class="kp-key" onClick={() => press(k)} aria-label={k === '⌫' ? 'Delete digit' : k}>

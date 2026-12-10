@@ -27,6 +27,9 @@ changing any decision under "Assumptions and decisions".
   primary buttons such as Log set). All tokens are at the top of `frontend/src/styles.css`.
 - 2026-12-10: weight and reps are typed on the app's own numpad (no `<input>` on the log screen, so the Android
   keyboard never opens); −/+ steppers stay for quick changes. Pre-fill: this session's last set, else last time's first set.
+- 2026-12-10: bigger targets against fat-fingering: `--tap-gap` (12 px, 10 px on the cover screen) between neighbouring
+  buttons; list buttons 72 px+ on the cover screen; −/+ 72 px wide (96 on the main screen); cover-screen numpad is 3 rows
+  of 4 (`1 2 3 ⌫ / 4 5 6 . / 7 8 9 0`) so keys are ~65–75 px.
 - Weighted bodyweight moves (e.g. Dips +15 kg belt) are already covered: weight_kg is added load, 0 = bodyweight.
 
 ## Layout

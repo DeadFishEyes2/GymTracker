@@ -308,6 +308,7 @@ export function LogScreen({ id, boot, ix, vp }: { id: string; boot: Bootstrap; i
           unit={pad === 'weight' ? 'kg' : 'reps'}
           value={pad === 'weight' ? cur.w : cur.r}
           decimals={pad === 'weight'}
+          wide={vp.compact}
           min={pad === 'weight' ? WEIGHT.min : REPS.min}
           max={pad === 'weight' ? WEIGHT.max : REPS.max}
           onCancel={() => setPad(null)}
