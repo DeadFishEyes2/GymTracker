@@ -123,14 +123,21 @@ for (const [w, h] of [
       await expect(page.getByTestId('title')).toHaveText('Incline press');
     });
 
-    test('more than 4 buttons: 2 × 3 per view, scrolls if needed, never smaller than 64 px', async ({ page }) => {
+    test('one column: buttons stacked, list scrolls, never smaller than 64 px', async ({ page }) => {
       await connect(page);
       await page.goto('./#/c/cat_pull_biceps');
       await expect(page.locator('.tile')).toHaveCount(5);
       await expectCoverRules(page, 'biceps');
       const grid = page.locator('.grid');
-      const rows = await grid.evaluate((g) => new Set([...g.children].map((c) => Math.round(c.getBoundingClientRect().top))).size);
-      expect(rows).toBe(3); // 5 buttons → 3 rows of 2
+      const shape = await grid.evaluate((g) => {
+        const rects = [...g.children].map((c) => c.getBoundingClientRect());
+        return {
+          rows: new Set(rects.map((r) => Math.round(r.top))).size,
+          fullWidth: rects.every((r) => Math.abs(r.width - g.clientWidth) < 1),
+          scrolls: g.scrollHeight > g.clientHeight,
+        };
+      });
+      expect(shape).toEqual({ rows: 5, fullWidth: true, scrolls: true });
       await page.screenshot({ path: `${SHOTS}/${w}-6-biceps.png` });
       await grid.evaluate((g) => g.scrollTo(0, g.scrollHeight));
       await expect(page.locator('.tile', { hasText: 'Preacher curl' })).toBeInViewport();

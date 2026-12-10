@@ -253,13 +253,14 @@ html.compact .banner {
   container-type: size;
 }
 
+/* One column of full-width buttons, stacked top to bottom (Alin's choice over the plan's 2-column grid). */
 .grid {
   height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: 96px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: 80px;
   align-content: start;
   gap: var(--gap);
   scrollbar-width: none;
@@ -269,41 +270,38 @@ html.compact .banner {
   display: none;
 }
 
-/* Cover screen: ≤ 4 buttons fill a 2 × 2 grid; more → 2 × 3 per view and scroll. Never below 64 px. */
-html.compact .grid.few {
-  grid-auto-rows: max(64px, calc((100cqh - var(--gap)) / 2));
-}
-
-html.compact .grid.many {
-  grid-auto-rows: max(64px, calc((100cqh - 2 * var(--gap)) / 3));
+/* Cover screen: about 3.5 buttons per view, so a half-visible one shows there is more to scroll.
+   Never below 64 px, never taller than 96 px. */
+html.compact .grid {
+  grid-auto-rows: clamp(64px, calc((100cqh - 3 * var(--gap)) / 3.5), 96px);
 }
 
 .tile {
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   min-height: 64px;
   min-width: 48px;
-  padding: 8px 12px;
+  padding: 8px 40px 8px 18px;
   border-radius: var(--radius);
-  font-size: 20px;
+  font-size: 21px;
   font-weight: 700;
   line-height: 1.15;
-  text-align: center;
+  text-align: left;
   overflow: hidden;
   overflow-wrap: anywhere;
   hyphens: auto;
 }
 
 html.compact .tile {
-  font-size: 17px;
-  padding: 6px 8px;
+  font-size: 18px;
+  padding: 6px 34px 6px 14px;
 }
 
 .tile .lbl {
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -321,17 +319,17 @@ html.compact .tile {
 
 .tile .chev {
   position: absolute;
-  right: 8px;
+  right: 14px;
   top: 50%;
   transform: translateY(-50%);
   color: var(--cat);
-  font-size: 22px;
+  font-size: 30px;
   line-height: 1;
 }
 
 html.compact .tile .chev {
-  right: 5px;
-  font-size: 18px;
+  right: 10px;
+  font-size: 26px;
 }
 
 .tile:active,

@@ -25,7 +25,7 @@ export function ButtonGrid({ nodes }: { nodes: TreeNode[] }) {
   if (!nodes.length) return <p class="empty">No buttons here yet.</p>;
   return (
     <div class="grid-wrap">
-      <div class={`grid ${nodes.length > 4 ? 'many' : 'few'}`}>
+      <div class="grid">
         {nodes.map((n) => (
           <button
             key={n.node_id}

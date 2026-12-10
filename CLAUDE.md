@@ -16,6 +16,12 @@ changing any decision under "Assumptions and decisions".
 - [ ] 7 Button editor (backend `saveTree` already exists)
 - [ ] 8 Polish and deploy
 
+## Decisions that override the plan
+
+- 2026-12-10: buttons are ONE full-width column on every screen (Alin dislikes multiple columns). This replaces the
+  plan's "2 × 2 grid / 2 × 3 with scroll" on the cover screen. Cover screen shows ~3.5 buttons per view, 64–96 px tall.
+- Weighted bodyweight moves (e.g. Dips +15 kg belt) are already covered: weight_kg is added load, 0 = bodyweight.
+
 ## Layout
 
 - `shared/session.ts`: session assignment and set numbering. No Google or DOM APIs. Used by the PWA and, bundled, by Apps Script.
