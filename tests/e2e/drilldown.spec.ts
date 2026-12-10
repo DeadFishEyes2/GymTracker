@@ -149,6 +149,14 @@ for (const [w, h] of [
       await page.goto('./');
       await page.getByRole('button', { name: 'Settings' }).click();
       await expect(page.getByTestId('connect-status')).toContainText('Connected');
+      await page.screenshot({ path: `${SHOTS}/${w}-8-settings.png` });
+      // accent picker: applies at once and survives a reload
+      await page.getByRole('button', { name: 'Teal' }).click();
+      await expect(page.locator('html')).toHaveAttribute('data-accent', 'teal');
+      await page.reload();
+      await expect(page.locator('html')).toHaveAttribute('data-accent', 'teal');
+      await page.getByRole('button', { name: 'Amber' }).click();
+      await expect(page.locator('html')).not.toHaveAttribute('data-accent', /.+/);
       await page.getByLabel('Show viewport').check();
       await page.getByTestId('back').click();
       await expect(page.getByTestId('viewport-overlay')).toContainText(`${w} × ${h}`);

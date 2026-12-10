@@ -1,11 +1,13 @@
 import { render } from 'preact';
 import { App } from './app';
+import { applyAccent } from './config';
 import { loadInitial, refresh } from './data';
 import { restoreRoute } from './route';
 import './styles.css';
 import { applyCompactClass } from './viewport';
 
 applyCompactClass();
+applyAccent();
 restoreRoute();
 render(<App />, document.getElementById('app')!);
 void loadInitial();
@@ -16,5 +18,22 @@ document.addEventListener('visibilitychange', () => {
 });
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('Service worker not registered', err));
+  // When a new version's service worker takes over, reload once so the new files are used
+  // straight away (not on the open after next). Skipped on the very first install.
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloaded) return;
+    reloaded = true;
+    location.reload();
+  });
+  navigator.serviceWorker
+    .register('./sw.js')
+    .then((reg) => {
+      // Look for a new version whenever the app is brought back to the foreground.
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') void reg.update().catch(() => undefined);
+      });
+    })
+    .catch((err) => console.warn('Service worker not registered', err));
 }

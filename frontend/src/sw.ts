@@ -41,7 +41,9 @@ self.addEventListener('fetch', (event) => {
 
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req)
+      // no-cache: revalidate with the server, so a fresh deploy is never hidden behind
+      // GitHub Pages' 10-minute browser cache.
+      fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
         .then((res) => {
           const copy = res.clone();
           void caches.open(CACHE).then((c) => c.put('./index.html', copy));

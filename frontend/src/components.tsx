@@ -35,7 +35,15 @@ export function ButtonGrid({ nodes }: { nodes: TreeNode[] }) {
             onClick={() => navigate(n.kind === 'category' ? { name: 'cat', id: n.node_id } : { name: 'ex', id: n.node_id })}
           >
             <span class="lbl">{n.label}</span>
-            {n.kind === 'category' && <span class="chev" aria-hidden="true">›</span>}
+            {n.kind === 'category' ? (
+              <span class="chev" aria-hidden="true">
+                <ChevronRight />
+              </span>
+            ) : (
+              <span class="go" aria-hidden="true">
+                <PlusIcon />
+              </span>
+            )}
           </button>
         ))}
       </div>
@@ -48,6 +56,32 @@ export function GearIcon() {
     <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="12" cy="12" r="3" />
       <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+    </svg>
+  );
+}
+
+const stroke = { fill: 'none', stroke: 'currentColor', 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' } as const;
+
+export function ChevronRight({ size = 24 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" {...stroke}>
+      <path d="m9 5 7 7-7 7" />
+    </svg>
+  );
+}
+
+export function ChevronLeft({ size = 26 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" {...stroke}>
+      <path d="m15 5-7 7 7 7" />
+    </svg>
+  );
+}
+
+export function PlusIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" {...stroke} stroke-width={2.6}>
+      <path d="M12 5v14M5 12h14" />
     </svg>
   );
 }

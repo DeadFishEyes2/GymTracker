@@ -1,4 +1,4 @@
-"""Draws the app icons (a lime dumbbell on black) as PNGs, standard library only.
+"""Draws the app icons (an amber dumbbell on near-black) as PNGs, standard library only.
 
     python tools/make-icons.py
 """
@@ -7,8 +7,8 @@ import struct
 import zlib
 
 OUT = os.path.join(os.path.dirname(__file__), '..', 'frontend', 'public', 'icons')
-BG = (0, 0, 0)
-FG = (163, 230, 53)  # lime, matches --accent
+BG = (16, 17, 20)    # --bg #101114
+FG = (242, 166, 90)  # --accent amber #f2a65a
 
 
 def png(path, size, pixels):

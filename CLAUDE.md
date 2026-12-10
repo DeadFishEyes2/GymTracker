@@ -20,6 +20,11 @@ changing any decision under "Assumptions and decisions".
 
 - 2026-12-10: buttons are ONE full-width column on every screen (Alin dislikes multiple columns). This replaces the
   plan's "2 × 2 grid / 2 × 3 with scroll" on the cover screen. Cover screen shows ~3.5 buttons per view, 64–96 px tall.
+- 2026-12-10 design system (replaces the first bright blue/lime look, which Alin disliked): near-black `#101114`
+  base, elevation by lighter surfaces (`--s1/--s2/--s3`) not outlines, off-white text, ONE soft accent
+  (amber default; teal/violet/lime selectable in Settings via `html[data-accent]`). Categories = plain card +
+  chevron; exercises = card + accent bar + "+" badge. Use the accent only for what matters (exercises, chips,
+  primary buttons such as Log set). All tokens are at the top of `frontend/src/styles.css`.
 - Weighted bodyweight moves (e.g. Dips +15 kg belt) are already covered: weight_kg is added load, 0 = bodyweight.
 
 ## Layout

@@ -1,7 +1,7 @@
 import { Fragment } from 'preact';
 import { useState } from 'preact/hooks';
-import { ButtonGrid, GearIcon, HomeIcon, Screen } from './components';
-import { config, isConfigured, saveConfig } from './config';
+import { ButtonGrid, ChevronLeft, GearIcon, HomeIcon, Screen } from './components';
+import { ACCENTS, config, isConfigured, saveConfig } from './config';
 import { type AppData, reconnect, refresh } from './data';
 import { navigate } from './route';
 import { useStore } from './store';
@@ -79,7 +79,7 @@ export function HomeScreen({ d, ix, vp }: { d: AppData; ix: TreeIndex; vp: Viewp
       }
       bottom={
         <>
-          <div class="status" data-testid="session-status">
+          <div class={`status ${session ? 'live' : ''}`} data-testid="session-status">
             {status}
           </div>
           <SettingsButton />
@@ -132,7 +132,7 @@ function BackBar({ label, onBack, showHome }: { label: string; onBack: () => voi
   return (
     <>
       <button type="button" class="bar-btn back-btn" onClick={onBack} data-testid="back">
-        <span aria-hidden="true">‹</span>
+        <ChevronLeft />
         <span class="ell">{label}</span>
       </button>
       {showHome && (
@@ -277,6 +277,23 @@ export function SettingsScreen({ d }: { d: AppData }) {
             </p>
           </section>
         )}
+
+        <section>
+          <h2>Accent colour</h2>
+          <div class="swatches">
+            {ACCENTS.map((a) => (
+              <button
+                type="button"
+                key={a.id}
+                class="swatch"
+                style={{ background: a.color }}
+                aria-label={a.name}
+                aria-pressed={cfg.accent === a.id}
+                onClick={() => saveConfig({ accent: a.id })}
+              />
+            ))}
+          </div>
+        </section>
 
         <section>
           <h2>Cover screen</h2>

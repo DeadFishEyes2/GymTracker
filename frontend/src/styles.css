@@ -1,5 +1,11 @@
 /*
- * Dark, high-contrast, big targets. Two layouts:
+ * Design system
+ *  - Near-black base (#101114), not pure black: pure black with bright edges looks harsh.
+ *  - Elevation = lighter surfaces (s1 < s2 < s3), not outlines or shadows.
+ *  - Off-white text; one soft accent (user-selectable), used sparingly on what matters.
+ *  - Large type, tabular numbers, 48 px+ targets, calm pressed states.
+ *
+ * Two layouts:
  *  - default (main screen / unfolded phone)
  *  - html.compact (viewport < 480 CSS px tall: Flip 6 cover screen, MultiStar pop-ups)
  * In compact mode the bottom bar is the bottom 25% of the viewport and its left
@@ -7,36 +13,55 @@
  */
 :root {
   color-scheme: dark;
-  --bg: #000;
-  --fg: #fff;
-  --muted: #a1a1aa;
-  --panel: #18181b;
-  --line: #3f3f46;
-  --cat: #60a5fa;
-  --cat-bg: #0b1220;
-  --ex: #1d4ed8;
-  --accent: #a3e635;
-  --warn-bg: #3b2f05;
-  --warn-fg: #fde68a;
-  --danger: #f87171;
+  --bg: #101114;
+  --s1: #1a1c21;
+  --s2: #23262d;
+  --s3: #2f333b;
+  --hairline: rgba(255, 255, 255, 0.07);
+  --fg: #ececef;
+  --muted: #a0a6b0;
+  --faint: #6c727c;
+  --danger: #f28b82;
+  --warn: #e8b65a;
+
+  --accent: #f2a65a; /* amber (default) */
+  --accent-ink: #1c1206; /* text on an accent fill */
+  --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
+  --accent-line: color-mix(in srgb, var(--accent) 45%, transparent);
+
   --gap: 8px;
-  --radius: 14px;
+  --radius: 16px;
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-r: env(safe-area-inset-right, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-l: env(safe-area-inset-left, 0px);
-  --pad-t: max(var(--safe-t), 10px);
-  --pad-r: max(var(--safe-r), 10px);
-  --pad-b: max(var(--safe-b), 10px);
-  --pad-l: max(var(--safe-l), 10px);
+  --pad-t: max(var(--safe-t), 12px);
+  --pad-r: max(var(--safe-r), 12px);
+  --pad-b: max(var(--safe-b), 12px);
+  --pad-l: max(var(--safe-l), 12px);
   /* Cover-screen camera cutout, as a share of the viewport (bottom-left). */
   --cutout-w: 30vw;
   --cutout-h: 25vh;
 }
 
+html[data-accent='teal'] {
+  --accent: #5fcfc0;
+  --accent-ink: #04201c;
+}
+
+html[data-accent='violet'] {
+  --accent: #b5a0f8;
+  --accent-ink: #1a1236;
+}
+
+html[data-accent='lime'] {
+  --accent: #b9de6e;
+  --accent-ink: #172005;
+}
+
 html.compact {
   --gap: 6px;
-  --radius: 12px;
+  --radius: 14px;
   --pad-t: max(var(--safe-t), 6px);
   --pad-r: max(var(--safe-r), 6px);
   --pad-b: max(var(--safe-b), 6px);
@@ -54,6 +79,8 @@ body {
   background: var(--bg);
   color: var(--fg);
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
   overscroll-behavior: none;
@@ -84,8 +111,12 @@ button:disabled {
 button:focus-visible,
 a:focus-visible,
 input:focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+svg {
+  flex: none;
 }
 
 /* ------------------------------------------------------------ screen frame */
@@ -153,14 +184,18 @@ html.compact .cutout-spacer {
 /* ------------------------------------------------------------ text bits */
 
 .app-title {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 750;
+  margin: 4px 2px 2px;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .title {
-  font-size: 15px;
-  font-weight: 700;
+  padding: 0 2px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -171,22 +206,24 @@ html.compact .cutout-spacer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 6px;
-  font-size: 17px;
+  gap: 0 4px;
+  font-size: 16px;
 }
 
 .crumbs a {
-  color: var(--cat);
+  color: var(--muted);
   text-decoration: none;
-  padding: 10px 2px;
+  padding: 12px 4px;
 }
 
 .crumbs .sep {
-  color: var(--muted);
+  color: var(--faint);
 }
 
 .crumbs .here {
-  font-weight: 700;
+  font-weight: 650;
+  color: var(--fg);
+  padding: 0 4px;
 }
 
 .muted {
@@ -224,28 +261,39 @@ html.compact .cutout-spacer {
 
 .banner {
   flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: 13px;
   line-height: 1.3;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: var(--warn-bg);
-  color: var(--warn-fg);
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--s1);
+  color: var(--muted);
 }
 
-.banner.error {
-  background: #3f0d0d;
-  color: #fecaca;
+.banner::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--warn);
+}
+
+.banner.error::before {
+  background: var(--danger);
 }
 
 html.compact .banner {
-  padding: 3px 8px;
+  padding: 4px 10px;
   font-size: 12px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* ------------------------------------------------------------ button grid */
+/* ------------------------------------------------------------ button list */
 
 .grid-wrap {
   flex: 1;
@@ -260,7 +308,7 @@ html.compact .banner {
   overscroll-behavior: contain;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-auto-rows: 80px;
+  grid-auto-rows: 76px;
   align-content: start;
   gap: var(--gap);
   scrollbar-width: none;
@@ -280,63 +328,75 @@ html.compact .grid {
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  gap: 12px;
   min-height: 64px;
   min-width: 48px;
-  padding: 8px 40px 8px 18px;
+  padding: 8px 16px 8px 20px;
+  border: 1px solid var(--hairline);
   border-radius: var(--radius);
-  font-size: 21px;
-  font-weight: 700;
-  line-height: 1.15;
+  background: var(--s1);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
   text-align: left;
   overflow: hidden;
   overflow-wrap: anywhere;
   hyphens: auto;
+  transition: background-color 80ms ease, transform 80ms ease;
 }
 
 html.compact .tile {
   font-size: 18px;
-  padding: 6px 34px 6px 14px;
+  padding: 6px 12px 6px 16px;
+  gap: 8px;
 }
 
 .tile .lbl {
+  flex: 1;
+  min-width: 0;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
-/* Categories: outlined. Exercises: filled. */
-.tile.category {
-  background: var(--cat-bg);
-  border: 2px solid var(--cat);
+/* Categories: plain surface + chevron. Exercises: accent bar on the left + a "log" badge. */
+.tile.category .chev {
+  color: var(--faint);
 }
 
-.tile.exercise {
-  background: var(--ex);
-  border: 2px solid var(--ex);
-}
-
-.tile .chev {
+.tile.exercise::before {
+  content: '';
   position: absolute;
-  right: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--cat);
-  font-size: 30px;
-  line-height: 1;
+  left: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--accent);
 }
 
-html.compact .tile .chev {
-  right: 10px;
-  font-size: 26px;
+.tile.exercise .go {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+html.compact .tile.exercise .go {
+  width: 30px;
+  height: 30px;
 }
 
 .tile:active,
 .chip:active,
 .bar-btn:active {
-  filter: brightness(1.35);
-  transform: scale(0.97);
+  background-color: var(--s3);
+  transform: scale(0.985);
 }
 
 /* ------------------------------------------------------------ chips & bars */
@@ -359,10 +419,10 @@ html.compact .tile .chev {
   max-width: 75%;
   padding: 0 16px;
   border-radius: 24px;
-  border: 2px solid var(--accent);
-  background: #1a2e05;
+  border: 1px solid var(--accent-line);
+  background: var(--accent-soft);
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -377,22 +437,30 @@ html.compact .tile .chev {
   justify-content: center;
   gap: 6px;
   padding: 0 14px;
-  border: 0;
+  border: 1px solid var(--hairline);
   border-radius: var(--radius);
-  background: #27272a;
-  font-size: 18px;
-  font-weight: 700;
+  background: var(--s2);
+  font-size: 17px;
+  font-weight: 600;
   overflow: hidden;
+  transition: background-color 80ms ease, transform 80ms ease;
 }
 
 .bar-btn.icon-btn {
   flex: 0 0 56px;
   padding: 0;
+  color: var(--muted);
 }
 
 .bar-btn.primary {
   background: var(--accent);
-  color: #000;
+  border-color: transparent;
+  color: var(--accent-ink);
+}
+
+.bar-btn.primary:active {
+  background: var(--accent);
+  filter: brightness(1.1);
 }
 
 .bar-btn.wide {
@@ -401,10 +469,13 @@ html.compact .tile .chev {
   min-height: 52px;
 }
 
-.back-btn span:first-child {
-  font-size: 26px;
-  line-height: 1;
-  margin-top: -2px;
+.back-btn {
+  justify-content: flex-start;
+  padding-left: 10px;
+}
+
+.back-btn svg {
+  color: var(--muted);
 }
 
 .status {
@@ -412,9 +483,24 @@ html.compact .tile .chev {
   min-width: 0;
   display: flex;
   align-items: center;
+  padding: 0 4px;
   font-size: 14px;
   color: var(--muted);
   line-height: 1.25;
+}
+
+.status.live {
+  color: var(--fg);
+}
+
+.status.live::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--accent);
 }
 
 html.compact .status {
@@ -424,19 +510,21 @@ html.compact .status {
 /* ------------------------------------------------------------ log screen (placeholder until milestone 4) */
 
 .ex-name {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 750;
+  margin: 2px 2px 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 html.compact .ex-name {
-  font-size: 17px;
+  font-size: 18px;
 }
 
 .path {
+  padding: 0 2px;
   color: var(--muted);
   font-size: 15px;
 }
@@ -448,7 +536,7 @@ html.compact .ex-name {
 
 .log-placeholder .last {
   font-size: 18px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 /* ------------------------------------------------------------ settings */
@@ -461,15 +549,16 @@ html.compact .ex-name {
 }
 
 .settings section {
-  margin-top: 18px;
+  margin-top: 22px;
 }
 
 .settings h2 {
-  font-size: 15px;
-  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  margin: 0 0 8px;
   color: var(--muted);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.08em;
 }
 
 .form {
@@ -481,7 +570,7 @@ html.compact .ex-name {
 .form label {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   font-size: 14px;
   color: var(--muted);
 }
@@ -490,17 +579,22 @@ html.compact .ex-name {
   font: inherit;
   font-size: 16px;
   color: var(--fg);
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  min-height: 48px;
-  padding: 0 12px;
+  background: var(--s1);
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  min-height: 50px;
+  padding: 0 14px;
+}
+
+.form input:focus {
+  border-color: var(--accent-line);
+  outline: none;
 }
 
 .note {
   margin: 0;
   font-size: 14px;
-  color: var(--warn-fg);
+  color: var(--warn);
 }
 
 .note.ok {
@@ -510,7 +604,7 @@ html.compact .ex-name {
 .toggle {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   min-height: 48px;
   font-size: 17px;
 }
@@ -519,6 +613,23 @@ html.compact .ex-name {
   width: 24px;
   height: 24px;
   accent-color: var(--accent);
+}
+
+.swatches {
+  display: flex;
+  gap: 12px;
+}
+
+.swatch {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 3px solid var(--bg);
+  box-shadow: 0 0 0 2px transparent;
+}
+
+.swatch[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--fg);
 }
 
 /* ------------------------------------------------------------ viewport debug overlay */
