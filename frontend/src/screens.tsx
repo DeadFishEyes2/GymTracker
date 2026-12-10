@@ -1,27 +1,38 @@
 import { Fragment } from 'preact';
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { ButtonGrid, ChevronLeft, GearIcon, HomeIcon, Screen } from './components';
 import { ACCENTS, config, isConfigured, saveConfig } from './config';
 import { type AppData, reconnect, refresh } from './data';
 import { navigate } from './route';
+import { openSession, pendingCount, setsStore, sync } from './sets';
 import { useStore } from './store';
 import { ancestors, childrenOf, type TreeIndex } from './tree';
-import type { Bootstrap, CurrentSession } from './types';
 import type { Viewport } from './viewport';
 
-const HOUR_MS = 3_600_000;
-
-function openSession(boot: Bootstrap): CurrentSession | null {
-  const s = boot.currentSession;
-  if (!s) return null;
-  return Date.now() - Date.parse(s.start) < boot.settings.session_window_hours * HOUR_MS ? s : null;
+function localTime(ms: number) {
+  return new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(ms));
 }
 
-function localTime(iso: string) {
-  return new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso));
+const SYNC_WARN_MS = 2 * 60_000;
+
+/** Re-render every `ms` (clock-dependent text such as "session open" or "sync failing"). */
+function useTick(ms: number) {
+  const [, setN] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setN((n) => n + 1), ms);
+    return () => clearInterval(t);
+  }, [ms]);
 }
 
 function StatusBanner({ d }: { d: AppData }) {
+  const st = useStore(setsStore);
+  const n = pendingCount(st);
+  if (n && st.failingSince && Date.now() - st.failingSince > SYNC_WARN_MS)
+    return (
+      <div class="banner error" data-testid="sync-banner">
+        {n} {n === 1 ? 'set' : 'sets'} not in the Sheet yet: {st.lastError}
+      </div>
+    );
   if (d.source === 'demo') return <div class="banner" data-testid="banner">Demo buttons. Connect your Sheet in Settings.</div>;
   if (d.error && d.errorCode === 'network') return <div class="banner" data-testid="banner">Offline: showing saved buttons.</div>;
   if (d.error) return <div class="banner error" data-testid="banner">{d.error}</div>;
@@ -39,24 +50,26 @@ function SettingsButton() {
 // ---------------------------------------------------------------- Home
 
 export function HomeScreen({ d, ix, vp }: { d: AppData; ix: TreeIndex; vp: Viewport }) {
-  const boot = d.boot!;
-  const session = openSession(boot);
+  useTick(60_000);
+  const st = useStore(setsStore);
+  const session = openSession(st);
 
   // "This session" chips: exercises already logged in the open session, most recent first.
   const chips: Array<{ id: string; label: string }> = [];
   if (session) {
     const seen = new Set<string>();
-    for (const l of [...session.logs].reverse()) {
-      if (seen.has(l.exercise_id)) continue;
+    for (const l of [...session.sets].reverse()) {
+      if (seen.has(l.exercise_id) || !ix.byId.has(l.exercise_id)) continue;
       seen.add(l.exercise_id);
-      chips.push({ id: l.exercise_id, label: ix.byId.get(l.exercise_id)?.label ?? l.exercise_name });
+      chips.push({ id: l.exercise_id, label: ix.byId.get(l.exercise_id)!.label });
     }
   }
 
+  const n = session?.sets.length ?? 0;
   const status = session
     ? vp.compact
-      ? `${localTime(session.start)} · ${session.sets} sets`
-      : `Session started ${localTime(session.start)} · ${session.sets} sets`
+      ? `${localTime(session.start)} · ${n} ${n === 1 ? 'set' : 'sets'}`
+      : `Session started ${localTime(session.start)} · ${n} ${n === 1 ? 'set' : 'sets'}`
     : 'No session open';
 
   return (
@@ -144,42 +157,6 @@ function BackBar({ label, onBack, showHome }: { label: string; onBack: () => voi
   );
 }
 
-// ---------------------------------------------------------------- Log (milestone 4 fills this in)
-
-export function LogScreen({ id, boot, ix, vp }: { id: string; boot: Bootstrap; ix: TreeIndex; vp: Viewport }) {
-  const node = ix.byId.get(id)!;
-  const trail = ancestors(ix, id);
-  const parent = trail[trail.length - 1];
-  const last = boot.lastByExercise[id];
-  const lastLine = last?.sets.length ? last.sets.map((s) => `${fmtKg(s.weight_kg)}×${s.reps}`).join(', ') : null;
-
-  return (
-    <Screen
-      name="log"
-      top={
-        <>
-          <h1 class="ex-name" data-testid="exercise-name">
-            {node.label}
-          </h1>
-          {!vp.compact && trail.length > 0 && <div class="path">{trail.map((a) => a.label).join(' › ')}</div>}
-        </>
-      }
-      bottom={<BackBar label={parent?.label ?? 'Home'} onBack={() => navigate(parent ? { name: 'cat', id: parent.node_id } : { name: 'home' })} showHome={!!parent} />}
-    >
-      <div class="log-placeholder">
-        <p class="last" data-testid="last-time">
-          {lastLine ? `Last: ${lastLine}` : 'No previous sets.'}
-        </p>
-        <p class="muted">Weight/reps steppers and the Log set button arrive in milestone 4.</p>
-      </div>
-    </Screen>
-  );
-}
-
-export function fmtKg(kg: number) {
-  return Number.isInteger(kg) ? String(kg) : String(Math.round(kg * 100) / 100);
-}
-
 // ---------------------------------------------------------------- Loading / error
 
 export function LoadingScreen({ d }: { d: AppData }) {
@@ -207,6 +184,8 @@ export function LoadingScreen({ d }: { d: AppData }) {
 
 export function SettingsScreen({ d }: { d: AppData }) {
   const cfg = useStore(config);
+  const st = useStore(setsStore);
+  const pending = pendingCount(st);
   const [apiUrl, setApiUrl] = useState(cfg.apiUrl);
   const [token, setToken] = useState(cfg.token);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -268,6 +247,19 @@ export function SettingsScreen({ d }: { d: AppData }) {
             {status}
           </p>
         </form>
+
+        <section>
+          <h2>Sync</h2>
+          <p class={`note ${pending ? '' : 'ok'}`} data-testid="sync-status">
+            {st.syncing ? 'Syncing…' : pending ? `${pending} ${pending === 1 ? 'set' : 'sets'} saved on this phone, not in the Sheet yet.` : 'All sets are in the Sheet.'}
+          </p>
+          {st.lastError && pending > 0 && <p class="muted small">Last try: {st.lastError}</p>}
+          {pending > 0 && (
+            <button type="button" class="bar-btn wide" disabled={st.syncing || !isConfigured(cfg)} onClick={() => void sync()} data-testid="sync-now">
+              Sync now
+            </button>
+          )}
+        </section>
 
         {s && (
           <section>

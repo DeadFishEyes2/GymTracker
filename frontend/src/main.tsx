@@ -3,6 +3,7 @@ import { App } from './app';
 import { applyAccent } from './config';
 import { loadInitial, refresh } from './data';
 import { restoreRoute } from './route';
+import { initSets } from './sets';
 import './styles.css';
 import { applyCompactClass } from './viewport';
 
@@ -11,6 +12,7 @@ applyAccent();
 restoreRoute();
 render(<App />, document.getElementById('app')!);
 void loadInitial();
+void initSets();
 
 // Refresh the tree and "Last time" whenever the app comes back to the foreground.
 document.addEventListener('visibilitychange', () => {

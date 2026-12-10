@@ -10,9 +10,9 @@ changing any decision under "Assumptions and decisions".
 - [x] 1 Shared logic: `shared/session.ts`, `tests/session.test.ts`
 - [x] 2 Sheet + backend: all API actions written and tested against the fake Sheet. Deployed on Google (web app made in the editor, access "Anyone"); `scripts/smoke.sh` steps 1–3 passed live. Never ask for or handle Alin's API token: Alin runs anything that needs it.
 - [x] 3 Drill-down UI, compact-first. **Checkpoint pending:** install on the Flip 6, add to the MultiStar Launcher Widget, read Settings → Show viewport on the cover screen, tune `COMPACT_MAX_HEIGHT` / `--cutout-w` / `--cutout-h`
-- [ ] 4 Log screen
-- [ ] 5 Offline queue (IndexedDB `pending` store already created in `frontend/src/db.ts`; service worker + manifest already in place)
-- [ ] 6 Edit, delete, history UI (backend actions already exist)
+- [x] 4 Log screen: `frontend/src/log.tsx`, numpad `keypad.tsx`, toast, `tests/e2e/log.spec.ts`
+- [~] 5 Offline queue: done in `frontend/src/sets.ts` (sets + outbox in IndexedDB kv, logBatch, backoff, Settings → Sync now). Left: check on the phone in airplane mode
+- [~] 6 Edit, delete: done for this session's sets (tap a set). Left: history screen
 - [ ] 7 Button editor (backend `saveTree` already exists)
 - [ ] 8 Polish and deploy
 
@@ -25,6 +25,8 @@ changing any decision under "Assumptions and decisions".
   (amber default; teal/violet/lime selectable in Settings via `html[data-accent]`). Categories = plain card +
   chevron; exercises = card + accent bar + "+" badge. Use the accent only for what matters (exercises, chips,
   primary buttons such as Log set). All tokens are at the top of `frontend/src/styles.css`.
+- 2026-12-10: weight and reps are typed on the app's own numpad (no `<input>` on the log screen, so the Android
+  keyboard never opens); −/+ steppers stay for quick changes. Pre-fill: this session's last set, else last time's first set.
 - Weighted bodyweight moves (e.g. Dips +15 kg belt) are already covered: weight_kg is added load, 0 = bodyweight.
 
 ## Layout

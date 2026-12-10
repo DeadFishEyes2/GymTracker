@@ -507,9 +507,22 @@ html.compact .status {
   font-size: 13px;
 }
 
-/* ------------------------------------------------------------ log screen (placeholder until milestone 4) */
+/* ------------------------------------------------------------ log screen */
+
+.log-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+html.compact .log-head {
+  min-height: 48px;
+}
 
 .ex-name {
+  flex: 1;
+  min-width: 0;
   margin: 2px 2px 0;
   font-size: 24px;
   font-weight: 700;
@@ -520,6 +533,7 @@ html.compact .status {
 }
 
 html.compact .ex-name {
+  margin: 0 2px;
   font-size: 18px;
 }
 
@@ -529,14 +543,370 @@ html.compact .ex-name {
   font-size: 15px;
 }
 
-.log-placeholder {
-  margin: auto 0;
-  text-align: center;
+/* "3 sets ›": opens this session's sets (cover screen only). */
+.badge {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 48px;
+  padding: 0 8px 0 14px;
+  border: 1px solid var(--accent-line);
+  border-radius: 24px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 650;
 }
 
-.log-placeholder .last {
+.log-line {
+  flex: none;
+  margin: 0;
+  padding: 0 2px;
+  font-size: 15px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.log-line.editing {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.log-line.warn {
+  color: var(--danger);
+}
+
+html.compact .log-line {
+  font-size: 13px;
+}
+
+.fields {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+/* Cover screen: the two rows share the space left, 56–96 px each. */
+html.compact .fields {
+  flex: 1;
+  min-height: 0;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) 72px;
+  gap: var(--gap);
+  height: 84px;
+}
+
+html.compact .field {
+  grid-template-columns: 56px minmax(0, 1fr) 56px;
+  flex: 1 1 0;
+  height: auto;
+  min-height: 56px;
+  max-height: 96px;
+}
+
+.step {
+  display: grid;
+  place-items: center;
+  min-width: 48px;
+  min-height: 48px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--s2);
+  color: var(--fg);
+  transition: background-color 80ms ease, transform 80ms ease;
+}
+
+.step:active {
+  background: var(--s3);
+  transform: scale(0.97);
+}
+
+.value {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 8px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--s1);
+  /* centre the baseline-aligned pair vertically */
+  align-content: center;
+  flex-wrap: wrap;
+  transition: background-color 80ms ease;
+}
+
+.value:active {
+  background: var(--s2);
+}
+
+.value .num {
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.value .unit {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+html.compact .value .num {
+  font-size: 30px;
+}
+
+html.compact .value .unit {
+  font-size: 13px;
+}
+
+.log-btn {
+  font-size: 18px;
+}
+
+.bar-btn.danger {
+  color: var(--danger);
+}
+
+.bar-btn.danger.confirm {
+  background: var(--danger);
+  color: #2a0a08;
+}
+
+/* This session's sets */
+.today {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin-top: 10px;
+}
+
+.today h2 {
+  margin: 0 2px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.set-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.set-row {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 16px;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: var(--s1);
+  font-size: 17px;
+  text-align: left;
+}
+
+.set-row:active {
+  background: var(--s2);
+}
+
+.set-row.active {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+.set-no {
+  flex: none;
+  width: 50px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.set-val {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.set-flag {
+  display: flex;
+  color: var(--warn);
+}
+
+.set-err {
+  font-size: 13px;
+  color: var(--danger);
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------ numpad */
+
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 49;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.keypad {
+  z-index: 50;
+  background: var(--bg);
+}
+
+.kp-display {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 4px 6px 8px;
+}
+
+.kp-label {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.kp-value {
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.kp-value.stale {
+  color: var(--muted);
+}
+
+.kp-value small {
+  margin-left: 6px;
   font-size: 18px;
   font-weight: 600;
+  color: var(--muted);
+}
+
+.kp-keys {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(48px, 1fr));
+  gap: var(--gap);
+}
+
+.kp-key {
+  min-height: 48px;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: var(--s2);
+  font-size: 26px;
+  font-weight: 600;
+  transition: background-color 60ms ease;
+}
+
+.kp-key:active {
+  background: var(--s3);
+}
+
+.kp-done {
+  gap: 8px;
+}
+
+/* Main screen: a bottom sheet instead of a full screen. */
+html:not(.compact) .keypad {
+  top: auto;
+  border-radius: 24px 24px 0 0;
+  background: var(--s1);
+  padding-top: 16px;
+}
+
+html:not(.compact) .keypad .main {
+  flex: none;
+}
+
+html:not(.compact) .kp-keys {
+  grid-template-rows: repeat(4, 64px);
+}
+
+/* Cover screen: no room for a display row; the Done button shows the value instead. */
+html.compact .kp-display {
+  display: none;
+}
+
+/* ------------------------------------------------------------ toast */
+
+.toast {
+  position: fixed;
+  z-index: 60;
+  left: var(--pad-l);
+  right: var(--pad-r);
+  bottom: calc(var(--pad-b) + 56px + 12px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 2px 4px 2px 16px;
+  border-radius: 14px;
+  background: var(--s3);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  font-size: 16px;
+  font-weight: 600;
+  animation: toast-in 160ms ease-out;
+}
+
+/* Cover screen: over the top strip, well clear of the camera cutout. */
+html.compact .toast {
+  top: var(--pad-t);
+  bottom: auto;
+  min-height: 48px;
+  font-size: 15px;
+}
+
+.toast-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.toast-btn {
+  flex: none;
+  min-width: 72px;
+  min-height: 48px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.toast-btn:active {
+  background: var(--accent-soft);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
 
 /* ------------------------------------------------------------ settings */

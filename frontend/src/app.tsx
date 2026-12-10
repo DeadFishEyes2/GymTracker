@@ -3,7 +3,9 @@ import { ViewportOverlay } from './components';
 import { config } from './config';
 import { data } from './data';
 import { navigate, useRoute } from './route';
-import { CategoryScreen, HomeScreen, LoadingScreen, LogScreen, SettingsScreen } from './screens';
+import { LogScreen } from './log';
+import { CategoryScreen, HomeScreen, LoadingScreen, SettingsScreen } from './screens';
+import { Toaster } from './toaster';
 import { useStore } from './store';
 import { indexTree, isVisible } from './tree';
 import { useViewport } from './viewport';
@@ -28,12 +30,13 @@ export function App() {
   if (route.name === 'settings') screen = <SettingsScreen d={d} />;
   else if (!d.boot || !ix) screen = <LoadingScreen d={d} />;
   else if (route.name === 'cat' && !missing) screen = <CategoryScreen id={route.id} ix={ix} vp={vp} />;
-  else if (route.name === 'ex' && !missing) screen = <LogScreen id={route.id} boot={d.boot} ix={ix} vp={vp} />;
+  else if (route.name === 'ex' && !missing) screen = <LogScreen key={route.id} id={route.id} boot={d.boot} ix={ix} vp={vp} />;
   else screen = <HomeScreen d={d} ix={ix} vp={vp} />;
 
   return (
     <>
       {screen}
+      <Toaster />
       {cfg.showViewport && <ViewportOverlay vp={vp} />}
     </>
   );
