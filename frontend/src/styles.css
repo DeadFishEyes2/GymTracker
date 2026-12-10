@@ -1,0 +1,553 @@
+/*
+ * Dark, high-contrast, big targets. Two layouts:
+ *  - default (main screen / unfolded phone)
+ *  - html.compact (viewport < 480 CSS px tall: Flip 6 cover screen, MultiStar pop-ups)
+ * In compact mode the bottom bar is the bottom 25% of the viewport and its left
+ * 30% stays empty: that is where the cover screen's cameras cut in.
+ */
+:root {
+  color-scheme: dark;
+  --bg: #000;
+  --fg: #fff;
+  --muted: #a1a1aa;
+  --panel: #18181b;
+  --line: #3f3f46;
+  --cat: #60a5fa;
+  --cat-bg: #0b1220;
+  --ex: #1d4ed8;
+  --accent: #a3e635;
+  --warn-bg: #3b2f05;
+  --warn-fg: #fde68a;
+  --danger: #f87171;
+  --gap: 8px;
+  --radius: 14px;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --pad-t: max(var(--safe-t), 10px);
+  --pad-r: max(var(--safe-r), 10px);
+  --pad-b: max(var(--safe-b), 10px);
+  --pad-l: max(var(--safe-l), 10px);
+  /* Cover-screen camera cutout, as a share of the viewport (bottom-left). */
+  --cutout-w: 30vw;
+  --cutout-h: 25vh;
+}
+
+html.compact {
+  --gap: 6px;
+  --radius: 12px;
+  --pad-t: max(var(--safe-t), 6px);
+  --pad-r: max(var(--safe-r), 6px);
+  --pad-b: max(var(--safe-b), 6px);
+  --pad-l: max(var(--safe-l), 6px);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+
+body {
+  overflow: hidden;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------ screen frame */
+
+.screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  padding: var(--pad-t) var(--pad-r) var(--pad-b) var(--pad-l);
+}
+
+.top {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-width: 0;
+}
+
+.main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.bottom {
+  flex: none;
+  display: flex;
+  gap: var(--gap);
+  min-height: 56px;
+}
+
+.cutout-spacer {
+  display: none;
+}
+
+.bottom-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: stretch;
+  gap: var(--gap);
+}
+
+/* Compact: the bottom bar covers exactly the bottom 25% of the viewport. */
+html.compact .screen {
+  padding-bottom: 0;
+}
+
+html.compact .bottom {
+  height: var(--cutout-h);
+  min-height: 0;
+  padding-bottom: var(--pad-b);
+}
+
+html.compact .cutout-spacer {
+  display: block;
+  flex: 0 0 calc(var(--cutout-w) - var(--pad-l));
+}
+
+/* ------------------------------------------------------------ text bits */
+
+.app-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 750;
+}
+
+.title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  font-size: 17px;
+}
+
+.crumbs a {
+  color: var(--cat);
+  text-decoration: none;
+  padding: 10px 2px;
+}
+
+.crumbs .sep {
+  color: var(--muted);
+}
+
+.crumbs .here {
+  font-weight: 700;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 12px;
+}
+
+.empty,
+.center {
+  margin: auto;
+  text-align: center;
+  color: var(--muted);
+}
+
+.center {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+  padding: 0 12px;
+}
+
+.error-text {
+  color: var(--danger);
+}
+
+.ell {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.banner {
+  flex: none;
+  font-size: 13px;
+  line-height: 1.3;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+}
+
+.banner.error {
+  background: #3f0d0d;
+  color: #fecaca;
+}
+
+html.compact .banner {
+  padding: 3px 8px;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ------------------------------------------------------------ button grid */
+
+.grid-wrap {
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+}
+
+.grid {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 96px;
+  align-content: start;
+  gap: var(--gap);
+  scrollbar-width: none;
+}
+
+.grid::-webkit-scrollbar {
+  display: none;
+}
+
+/* Cover screen: ≤ 4 buttons fill a 2 × 2 grid; more → 2 × 3 per view and scroll. Never below 64 px. */
+html.compact .grid.few {
+  grid-auto-rows: max(64px, calc((100cqh - var(--gap)) / 2));
+}
+
+html.compact .grid.many {
+  grid-auto-rows: max(64px, calc((100cqh - 2 * var(--gap)) / 3));
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 64px;
+  min-width: 48px;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+html.compact .tile {
+  font-size: 17px;
+  padding: 6px 8px;
+}
+
+.tile .lbl {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Categories: outlined. Exercises: filled. */
+.tile.category {
+  background: var(--cat-bg);
+  border: 2px solid var(--cat);
+}
+
+.tile.exercise {
+  background: var(--ex);
+  border: 2px solid var(--ex);
+}
+
+.tile .chev {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--cat);
+  font-size: 22px;
+  line-height: 1;
+}
+
+html.compact .tile .chev {
+  right: 5px;
+  font-size: 18px;
+}
+
+.tile:active,
+.chip:active,
+.bar-btn:active {
+  filter: brightness(1.35);
+  transform: scale(0.97);
+}
+
+/* ------------------------------------------------------------ chips & bars */
+
+.chips {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chips::-webkit-scrollbar {
+  display: none;
+}
+
+.chip {
+  flex: none;
+  height: 48px;
+  max-width: 75%;
+  padding: 0 16px;
+  border-radius: 24px;
+  border: 2px solid var(--accent);
+  background: #1a2e05;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bar-btn {
+  flex: 1;
+  min-width: 48px;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius);
+  background: #27272a;
+  font-size: 18px;
+  font-weight: 700;
+  overflow: hidden;
+}
+
+.bar-btn.icon-btn {
+  flex: 0 0 56px;
+  padding: 0;
+}
+
+.bar-btn.primary {
+  background: var(--accent);
+  color: #000;
+}
+
+.bar-btn.wide {
+  flex: none;
+  width: 100%;
+  min-height: 52px;
+}
+
+.back-btn span:first-child {
+  font-size: 26px;
+  line-height: 1;
+  margin-top: -2px;
+}
+
+.status {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.25;
+}
+
+html.compact .status {
+  font-size: 13px;
+}
+
+/* ------------------------------------------------------------ log screen (placeholder until milestone 4) */
+
+.ex-name {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 750;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html.compact .ex-name {
+  font-size: 17px;
+}
+
+.path {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.log-placeholder {
+  margin: auto 0;
+  text-align: center;
+}
+
+.log-placeholder .last {
+  font-size: 18px;
+  font-weight: 650;
+}
+
+/* ------------------------------------------------------------ settings */
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.settings section {
+  margin-top: 18px;
+}
+
+.settings h2 {
+  font-size: 15px;
+  margin: 0 0 6px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.form input {
+  font: inherit;
+  font-size: 16px;
+  color: var(--fg);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-height: 48px;
+  padding: 0 12px;
+}
+
+.note {
+  margin: 0;
+  font-size: 14px;
+  color: var(--warn-fg);
+}
+
+.note.ok {
+  color: var(--accent);
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  font-size: 17px;
+}
+
+.toggle input {
+  width: 24px;
+  height: 24px;
+  accent-color: var(--accent);
+}
+
+/* ------------------------------------------------------------ viewport debug overlay */
+
+.vp-overlay {
+  position: fixed;
+  top: calc(var(--safe-t) + 2px);
+  right: calc(var(--safe-r) + 2px);
+  z-index: 1000;
+  pointer-events: none;
+  padding: 4px 6px;
+  border: 1px solid #e879f9;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.82);
+  color: #f5d0fe;
+  font: 11px/1.35 ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  white-space: nowrap;
+}
+
+.vp-cutout {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  width: var(--cutout-w);
+  height: var(--cutout-h);
+  z-index: 999;
+  pointer-events: none;
+  border: 2px dashed #f43f5e;
+  background: rgba(244, 63, 94, 0.12);
+}

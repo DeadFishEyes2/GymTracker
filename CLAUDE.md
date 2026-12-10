@@ -1,0 +1,40 @@
+# Workout logger
+
+The spec is the Claude Doc **"Workout logger — implementation plan"**:
+https://claude.ai/artifact/GF4JUnmq5sm5VZRPcrhHe5 (read it with the Claude Docs tools, not a web fetch).
+Work through its build order milestone by milestone, run the tests after each, and ask before
+changing any decision under "Assumptions and decisions".
+
+## Status
+
+- [x] 1 Shared logic: `shared/session.ts`, `tests/session.test.ts`
+- [x] 2 Sheet + backend: all API actions written and tested against the fake Sheet. Deployed on Google (web app made in the editor, access "Anyone"); `scripts/smoke.sh` steps 1–3 passed live. Never ask for or handle Alin's API token: Alin runs anything that needs it.
+- [x] 3 Drill-down UI, compact-first. **Checkpoint pending:** install on the Flip 6, add to the MultiStar Launcher Widget, read Settings → Show viewport on the cover screen, tune `COMPACT_MAX_HEIGHT` / `--cutout-w` / `--cutout-h`
+- [ ] 4 Log screen
+- [ ] 5 Offline queue (IndexedDB `pending` store already created in `frontend/src/db.ts`; service worker + manifest already in place)
+- [ ] 6 Edit, delete, history UI (backend actions already exist)
+- [ ] 7 Button editor (backend `saveTree` already exists)
+- [ ] 8 Polish and deploy
+
+## Layout
+
+- `shared/session.ts`: session assignment and set numbering. No Google or DOM APIs. Used by the PWA and, bundled, by Apps Script.
+- `backend/*.gs`: Apps Script. `Session.gs` and `DefaultTree.gs` are **generated** by `npm run build:gas`; edit `shared/session.ts` and `backend/defaultTree.json` instead.
+- `frontend/`: Vite + Preact PWA. Hash routes in `src/route.ts`; compact (cover-screen) rules in `src/styles.css` under `html.compact`.
+- `tests/gas/fake-gas.mjs`: in-memory SpreadsheetApp/LockService/etc. that loads the real `.gs` files. Used by `tests/backend.test.ts` and `tools/mock-server.mjs`.
+- `tests/e2e/`: Playwright at 340×340, 300×300 and 412×915 against the mock server.
+
+## Commands
+
+- `npm test`: build the generated `.gs` files, then the Vitest unit and backend tests
+- `npm run test:e2e`: Playwright (builds the app, starts the mock API on :8788)
+- `npm run typecheck`
+- `npm run mock -- --seed` and `npm run dev`: local app on :5173 against the mock API (URL `http://localhost:8787/exec`, token `dev-token`)
+- `npm run gas:push`, then in the editor Manage deployments → Edit → New version (keeps the URL). `clasp deploy` produced a deployment that Google refused anonymously; deploy from the editor instead.
+
+## Rules worth keeping
+
+- Apps Script loads every `.gs` file into one global scope: top-level code may only declare `var`s and functions, never call into another file.
+- Do not name anything `Session` in Apps Script (built-in service); the shared module is `SessionLogic`.
+- Sheet columns are found by header name. Text columns get number format `@` so dates and times stay as typed.
+- POSTs to Apps Script are `text/plain` (no CORS preflight). Every response is HTTP 200 with `ok: true|false`.

@@ -1,0 +1,36 @@
+{
+  "name": "workout-logger",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Phone-first gym set logger backed by a Google Sheet.",
+  "scripts": {
+    "build:gas": "node tools/build-gas.mjs",
+    "build:web": "vite build --config frontend/vite.config.ts",
+    "build": "npm run build:gas && npm run build:web",
+    "dev": "vite --config frontend/vite.config.ts --host",
+    "mock": "node tools/mock-server.mjs",
+    "preview": "vite preview --config frontend/vite.config.ts --host",
+    "test": "npm run build:gas && vitest run",
+    "test:e2e": "playwright test",
+    "typecheck": "tsc --noEmit -p . && tsc -p frontend/tsconfig.sw.json",
+    "icons": "python tools/make-icons.py",
+    "gas:create": "cd backend && clasp create --type sheets --title \"Workout log\" --rootDir .",
+    "gas:push": "npm run build:gas && cd backend && clasp push --force",
+    "gas:open": "cd backend && clasp open"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "@google/clasp": "^2.4.2",
+    "@playwright/test": "1.49",
+    "@preact/preset-vite": "2.9",
+    "@types/node": "^20.19.43",
+    "esbuild": "^0.21.5",
+    "preact": "^10.29.8",
+    "typescript": "5.6",
+    "vite": "5.4",
+    "vitest": "2.1"
+  }
+}
