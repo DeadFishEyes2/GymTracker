@@ -52,4 +52,6 @@ export interface Bootstrap {
   currentSession: CurrentSession | null;
   lastByExercise: Record<string, { session_id: string; date: string; sets: LastSet[] }>;
   serverTime: string;
+  /** Backend features: 2 = editLog accepts exercise_id. Missing on older deployments. */
+  apiVersion?: number;
 }

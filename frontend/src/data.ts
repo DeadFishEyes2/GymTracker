@@ -28,6 +28,7 @@ export function demoBootstrap(): Bootstrap {
     currentSession: null,
     lastByExercise: {},
     serverTime: new Date().toISOString(),
+    apiVersion: 2,
   };
 }
 
@@ -73,4 +74,40 @@ export async function reconnect() {
   await kvDel(CACHE_KEY).catch(() => undefined);
   data.set({ boot: isConfigured(config.get()) ? null : demoBootstrap(), source: isConfigured() ? 'none' : 'demo', loading: false, error: null, errorCode: null });
   await refresh();
+}
+
+/**
+ * Buttons from the app's built-in list that the Sheet does not have yet (the list grows with
+ * new app versions; the Sheet keeps the tree it was set up with). Skipped: anything already
+ * there by id (even if renamed or archived), anything whose name clashes with a button at the
+ * same level, and anything whose category would be missing.
+ */
+export function missingDefaults(boot: Bootstrap): TreeNode[] {
+  const have = new Map(boot.tree.map((n) => [n.node_id, n]));
+  const labels = new Set(boot.tree.filter((n) => !n.archived).map((n) => n.parent_id + '\u0000' + n.label.toLowerCase()));
+  const out: TreeNode[] = [];
+  const adding = new Set<string>();
+  // Parents come before their children in the list, so one pass is enough.
+  for (const d of defaultTree as Omit<TreeNode, 'archived'>[]) {
+    if (have.has(d.node_id)) continue;
+    const parentOk = !d.parent_id || (have.has(d.parent_id) && have.get(d.parent_id)!.kind === 'category') || adding.has(d.parent_id);
+    if (!parentOk || labels.has(d.parent_id + '\u0000' + d.label.toLowerCase())) continue;
+    out.push({ ...d, archived: false });
+    adding.add(d.node_id);
+  }
+  return out;
+}
+
+/** Add the missing built-in buttons to the Sheet, then reload the tree. */
+export async function addMissingDefaults(): Promise<number> {
+  const boot = data.get().boot;
+  if (!boot || data.get().source !== 'network') throw new ApiError('network', 'Connect to the Sheet first.');
+  const nodes = missingDefaults(boot);
+  if (!nodes.length) return 0;
+  try {
+    await api.saveTree(boot.treeVersion, nodes);
+  } finally {
+    await refresh();
+  }
+  return nodes.length;
 }

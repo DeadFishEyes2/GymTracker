@@ -32,7 +32,7 @@ beforeEach(() => {
 describe('setup()', () => {
   it('creates the four tabs with headers and seeds the default tree', () => {
     expect(b.sheet('Logs').data[0]).toEqual(['log_id', 'logged_at_utc', 'date', 'time', 'session_id', 'exercise_id', 'exercise_name', 'path', 'weight_kg', 'reps', 'set_no', 'deleted']);
-    expect(b.sheet('Tree').rows()).toHaveLength(79);
+    expect(b.sheet('Tree').rows()).toHaveLength(134);
     expect(b.sheet('Settings').rows().map((r) => [r.key, r.value])).toEqual([
       ['session_window_hours', 5],
       ['unit', 'kg'],
@@ -46,7 +46,7 @@ describe('setup()', () => {
     expect(fresh.setup().tokenCreated).toBe(true);
     expect(fresh.props.get('API_TOKEN')).toMatch(/^[0-9a-f]{64}$/);
     expect(fresh.setup()).toEqual({ seeded: 0, tokenCreated: false });
-    expect(fresh.sheet('Tree').rows()).toHaveLength(79);
+    expect(fresh.sheet('Tree').rows()).toHaveLength(134);
   });
 });
 
@@ -234,6 +234,30 @@ describe('editLog / deleteLog / history', () => {
     expect(b.post({ action: 'editLog', token: TOKEN, log_id: 'missing-123', reps: 5 })).toMatchObject({ ok: false, error: 'not_found' });
   });
 
+  it('moves a set to another exercise: name, path and set numbers follow', () => {
+    const ids = ['10:00', '10:05', '10:10'].map((t) => log(at(10, t)).log_id);
+    log(at(10, '10:15'), { exercise_id: 'ex_single_arm_pushdown' });
+    const e = b.post({ action: 'editLog', token: TOKEN, log_id: ids[1], exercise_id: 'ex_single_arm_pushdown', reps: 9 });
+    expect(e).toMatchObject({ ok: true, log: { exercise_id: 'ex_single_arm_pushdown', exercise_name: 'Single-arm pushdown', reps: 9, set_no: 1 } });
+    // the moved set came first in its new exercise; the old exercise closes the gap
+    expect(e.changed).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ log_id: ids[2], set_no: 2 }),
+        expect.objectContaining({ set_no: 2 }),
+      ]),
+    );
+    expect(logRows().map((r) => [r.exercise_id, r.path, r.set_no])).toEqual([
+      ['ex_incline_db_press', 'Push > Chest > Incline press', 1],
+      ['ex_single_arm_pushdown', 'Push > Triceps > Pushdown', 1],
+      ['ex_incline_db_press', 'Push > Chest > Incline press', 2],
+      ['ex_single_arm_pushdown', 'Push > Triceps > Pushdown', 2],
+    ]);
+    // same exercise again: nothing to do; a category or unknown id is refused
+    expect(b.post({ action: 'editLog', token: TOKEN, log_id: ids[1], exercise_id: 'ex_single_arm_pushdown' })).toMatchObject({ ok: true, changed: [] });
+    expect(b.post({ action: 'editLog', token: TOKEN, log_id: ids[1], exercise_id: 'cat_push' })).toMatchObject({ ok: false, error: 'invalid' });
+    expect(b.post({ action: 'editLog', token: TOKEN, log_id: ids[1], exercise_id: 'ex_nope' })).toMatchObject({ ok: false, error: 'not_found' });
+  });
+
   it('deletes softly, renumbers set_no and updates the Sessions row', () => {
     const ids = ['10:00', '10:05', '10:10'].map((t) => log(at(10, t)).log_id);
     const d = b.post({ action: 'deleteLog', token: TOKEN, log_id: ids[1] });
@@ -275,7 +299,7 @@ describe('bootstrap', () => {
     log(at(12, '11:00'), { weight_kg: 32.5, reps: 8 });
     const r = b.get({ action: 'bootstrap', token: TOKEN });
     expect(r.ok).toBe(true);
-    expect(r.tree).toHaveLength(79);
+    expect(r.tree).toHaveLength(134);
     expect(r.treeVersion).toBe(1);
     expect(r.settings).toMatchObject({ session_window_hours: 5, unit: 'kg', weight_step: 2.5 });
     expect(r.currentSession).toMatchObject({ id: 'S-20261212-1100', sets: 1 });
@@ -323,7 +347,7 @@ describe('saveTree', () => {
       ],
     });
     expect(r.ok).toBe(true);
-    expect(b.sheet('Tree').rows()).toHaveLength(81);
+    expect(b.sheet('Tree').rows()).toHaveLength(136);
     expect(log(at(10, '10:00'), { exercise_id: 'ex_cable_fly' }).ok).toBe(true);
     expect(logRows()[0].path).toBe('Push > Machines > Fly');
   });

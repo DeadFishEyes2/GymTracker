@@ -313,9 +313,34 @@ function apiEditLog_(req) {
   var upd = {};
   if (req.weight_kg !== undefined) upd.weight_kg = validWeight_(req.weight_kg);
   if (req.reps !== undefined) upd.reps = validReps_(req.reps);
-  if (!Object.keys(upd).length) throw apiError_('invalid', 'Send weight_kg and/or reps.');
+  var moved = false;
+  if (req.exercise_id !== undefined && String(req.exercise_id) !== l.exercise_id) {
+    // Move the set to another exercise: new name and path, then renumber its session.
+    var byId = indexNodes_(readTree_().nodes);
+    var node = byId[String(req.exercise_id)];
+    if (!node) throw apiError_('not_found', 'Unknown exercise_id "' + req.exercise_id + '".');
+    if (node.kind !== 'exercise') throw apiError_('invalid', '"' + node.label + '" is a category, not an exercise.');
+    upd.exercise_id = node.node_id;
+    upd.exercise_name = node.label;
+    upd.path = nodePath_(byId, node);
+    moved = true;
+  } else if (req.exercise_id !== undefined && !Object.keys(upd).length) {
+    return { log: publicLog_(l), changed: [] };
+  }
+  if (!Object.keys(upd).length) throw apiError_('invalid', 'Send weight_kg, reps and/or exercise_id.');
   writeRow_(t, row, toRowValues_(t, upd, l._vals));
-  return { log: publicLog_(Object.assign(l, upd)) };
+  Object.assign(l, upd);
+  if (!moved || isNaN(l.ms) || !l.session_id) return { log: publicLog_(l), changed: [] };
+
+  var scan = scanLogs_(t);
+  var logs = readLogWindow_(t, scan, l.ms - 6 * HOUR_MS);
+  var touched = {};
+  touched[l.session_id] = true;
+  var changed = applyAssignments_(logs, SessionLogic.renumber(logs, [l.session_id]), touched);
+  flushLogs_(t, logs);
+  updateSessions_([l.session_id], logs);
+  logs.forEach(function (x) { if (x.log_id === id) l.set_no = x.set_no; });
+  return { log: publicLog_(l), changed: changed };
 }
 
 function apiDeleteLog_(req) {
@@ -441,5 +466,7 @@ function apiBootstrap_() {
     currentSession: current,
     lastByExercise: lastByExercise,
     serverTime: new Date(now).toISOString(),
+    // 2: editLog can move a set to another exercise (exercise_id).
+    apiVersion: 2,
   };
 }

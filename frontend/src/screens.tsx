@@ -2,7 +2,7 @@ import { Fragment } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { ButtonGrid, ChevronLeft, GearIcon, HomeIcon, Screen } from './components';
 import { ACCENTS, config, isConfigured, saveConfig } from './config';
-import { type AppData, reconnect, refresh } from './data';
+import { addMissingDefaults, type AppData, missingDefaults, reconnect, refresh } from './data';
 import { navigate } from './route';
 import { openSession, pendingCount, setsStore, sync } from './sets';
 import { useStore } from './store';
@@ -186,6 +186,22 @@ export function SettingsScreen({ d }: { d: AppData }) {
   const cfg = useStore(config);
   const st = useStore(setsStore);
   const pending = pendingCount(st);
+  const missing = d.boot && d.source === 'network' ? missingDefaults(d.boot) : [];
+  const missingEx = missing.filter((n) => n.kind === 'exercise').length;
+  const [libMsg, setLibMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [libBusy, setLibBusy] = useState(false);
+
+  async function addLibrary() {
+    setLibBusy(true);
+    setLibMsg(null);
+    try {
+      const n = await addMissingDefaults();
+      setLibMsg({ ok: true, text: `Added ${n} buttons.` });
+    } catch (err) {
+      setLibMsg({ ok: false, text: err instanceof Error ? err.message : String(err) });
+    }
+    setLibBusy(false);
+  }
   const [apiUrl, setApiUrl] = useState(cfg.apiUrl);
   const [token, setToken] = useState(cfg.token);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -247,6 +263,27 @@ export function SettingsScreen({ d }: { d: AppData }) {
             {status}
           </p>
         </form>
+
+        {(missingEx > 0 || libMsg) && (
+          <section>
+            <h2>Exercises</h2>
+            {missingEx > 0 && (
+              <>
+                <p class="muted" data-testid="library-status">
+                  {missingEx} new {missingEx === 1 ? 'exercise' : 'exercises'} in the app's list that your Sheet doesn't have yet. Your own buttons and logged sets stay as they are.
+                </p>
+                <button type="button" class="bar-btn wide primary" disabled={libBusy} onClick={() => void addLibrary()} data-testid="library-add">
+                  {libBusy ? 'Adding…' : `Add ${missingEx} ${missingEx === 1 ? 'exercise' : 'exercises'}`}
+                </button>
+              </>
+            )}
+            {libMsg && (
+              <p class={`note ${libMsg.ok ? 'ok' : ''}`} data-testid="library-msg">
+                {libMsg.text}
+              </p>
+            )}
+          </section>
+        )}
 
         <section>
           <h2>Sync</h2>

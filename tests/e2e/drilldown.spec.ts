@@ -52,7 +52,7 @@ for (const [w, h] of [
     test('one column: buttons stacked, list scrolls, never smaller than 64 px', async ({ page }) => {
       await connect(page);
       await page.goto('./#/c/cat_pull_biceps');
-      await expect(page.locator('.tile')).toHaveCount(5);
+      await expect(page.locator('.tile')).toHaveCount(10);
       await expectCoverRules(page, 'biceps');
       const grid = page.locator('.grid');
       const shape = await grid.evaluate((g) => {
@@ -63,10 +63,10 @@ for (const [w, h] of [
           scrolls: g.scrollHeight > g.clientHeight,
         };
       });
-      expect(shape).toEqual({ rows: 5, fullWidth: true, scrolls: true });
+      expect(shape).toEqual({ rows: 10, fullWidth: true, scrolls: true });
       await page.screenshot({ path: `${SHOTS}/${w}-6-biceps.png` });
       await grid.evaluate((g) => g.scrollTo(0, g.scrollHeight));
-      await expect(page.locator('.tile', { hasText: 'Preacher curl' })).toBeInViewport();
+      await expect(page.locator('.tile', { hasText: 'Concentration curl' })).toBeInViewport();
       await expectCoverRules(page, 'biceps scrolled');
     });
 
@@ -167,5 +167,35 @@ test.describe('not connected / bad token', () => {
     await page.reload();
     await expect(page.locator('.tile', { hasText: 'Push' })).toBeVisible();
     await expect(page.getByTestId('banner')).toContainText('Offline');
+  });
+});
+
+test.describe('exercise list', () => {
+  test.use({ viewport: { width: 340, height: 340 } });
+
+  test('Settings adds the built-in exercises an older Sheet is missing', async ({ page }) => {
+    await connect(page);
+    // Pretend the Sheet was set up before Core existed: hide Core from the bootstrap answers.
+    const isCore = (n: { node_id: string; parent_id: string }) => n.node_id.startsWith('cat_core') || n.parent_id.startsWith('cat_core');
+    let hideCore = true;
+    await page.route(`${API}?action=bootstrap**`, async (route) => {
+      const res = await route.fetch();
+      const body = await res.json();
+      if (hideCore) body.tree = body.tree.filter((n: { node_id: string; parent_id: string }) => !isCore(n));
+      await route.fulfill({ response: res, json: body });
+    });
+    await page.goto('./#/settings');
+    await expect(page.getByTestId('library-status')).toContainText('12 new exercises');
+    await expectCoverRules(page, 'settings library');
+    hideCore = false;
+    await page.getByTestId('library-add').click();
+    await expect(page.getByTestId('library-msg')).toHaveText('Added 15 buttons.');
+    await expect(page.getByTestId('library-add')).toHaveCount(0);
+
+    await page.getByTestId('back').click();
+    await tap(page, 'Core');
+    await tap(page, 'Lower back');
+    await tap(page, 'Back extension');
+    await expect(page.getByTestId('exercise-name')).toHaveText('Back extension');
   });
 });

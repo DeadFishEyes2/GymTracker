@@ -12,7 +12,7 @@ changing any decision under "Assumptions and decisions".
 - [x] 3 Drill-down UI, compact-first. **Checkpoint pending:** install on the Flip 6, add to the MultiStar Launcher Widget, read Settings → Show viewport on the cover screen, tune `COMPACT_MAX_HEIGHT` / `--cutout-w` / `--cutout-h`
 - [x] 4 Log screen: `frontend/src/log.tsx`, numpad `keypad.tsx`, toast, `tests/e2e/log.spec.ts`
 - [~] 5 Offline queue: done in `frontend/src/sets.ts` (sets + outbox in IndexedDB kv, logBatch, backoff, Settings → Sync now). Left: check on the phone in airplane mode
-- [~] 6 Edit, delete: done for this session's sets (tap a set). Left: history screen
+- [x] 6 Edit, delete, history: per exercise (badge "N sets" / "History" on the log screen): this session + earlier sets from `history`; tap any set to edit, delete or move it (move needs backend apiVersion 2: `editLog` with `exercise_id`); "Add a set at an earlier time" (day up to 6 back + time on the numpad)
 - [ ] 7 Button editor (backend `saveTree` already exists)
 - [ ] 8 Polish and deploy
 
@@ -30,6 +30,12 @@ changing any decision under "Assumptions and decisions".
 - 2026-12-10: bigger targets against fat-fingering: `--tap-gap` (12 px, 10 px on the cover screen) between neighbouring
   buttons; list buttons 72 px+ on the cover screen; −/+ 72 px wide (96 on the main screen); cover-screen numpad is 3 rows
   of 4 (`1 2 3 ⌫ / 4 5 6 . / 7 8 9 0`) so keys are ~65–75 px.
+- 2026-12-11: built-in list grown to 134 buttons (Core › Abs / Lower back, Forearms, push-ups, single-arm and machine
+  variants). Existing Sheets get new ones from Settings → Exercises → Add (`missingDefaults` in `frontend/src/data.ts`:
+  sends only ids the Sheet lacks via `saveTree`; never renames, un-archives or duplicates a name). Only add to
+  `defaultTree.json`, never change existing ids. Time-based moves (plank) are not supported yet.
+- Bootstrap carries `apiVersion` (2 = editLog can move sets). The app hides features the deployed backend lacks, so
+  bump it when adding a backend feature and remind Alin to redeploy (gas:push + New version in the editor).
 - Weighted bodyweight moves (e.g. Dips +15 kg belt) are already covered: weight_kg is added load, 0 = bodyweight.
 
 ## Layout

@@ -13,10 +13,10 @@
 import { assignSession, HOUR_MS, renumber, setNumber } from '../../shared/session';
 import { ApiError, api, type Assignment, type LogInput } from './api';
 import { isConfigured } from './config';
-import { data } from './data';
+import { data, refresh } from './data';
 import { kvGet, kvSet } from './db';
 import { createStore } from './store';
-import type { Bootstrap, LastSet } from './types';
+import type { Bootstrap, LastSet, LogRow } from './types';
 
 export interface LocalSet {
   log_id: string;
@@ -132,12 +132,23 @@ export function sessionSets(open: OpenSession | null, exerciseId: string): Local
 
 // ------------------------------------------------------------------ actions
 
-export function addSet(exercise_id: string, weight_kg: number, reps: number): LocalSet {
+/**
+ * Log a set now, or at `atMs` (a set added afterwards to an earlier session; the Sheet
+ * slots it into the right session and renumbers around it).
+ */
+export function addSet(exercise_id: string, weight_kg: number, reps: number, atMs?: number): LocalSet {
   const live = setsStore.get().sets.filter((s) => !s.deleted);
-  // Keep milliseconds and never tie with the previous set: two quick taps must stay in order
+  // Keep milliseconds and never tie with another set: two quick taps must stay in order
   // (ties are ordered by the random log_id, which could make the newer set "Set 1").
-  const newest = live.reduce((m, s) => Math.max(m, Date.parse(s.logged_at_utc)), 0);
-  const now = Math.max(Date.now(), newest + 1);
+  let now: number;
+  if (atMs === undefined) {
+    const newest = live.reduce((m, s) => Math.max(m, Date.parse(s.logged_at_utc)), 0);
+    now = Math.max(Date.now(), newest + 1);
+  } else {
+    now = Math.min(atMs, Date.now());
+    const taken = new Set(live.map((s) => Date.parse(s.logged_at_utc)));
+    while (taken.has(now)) now++;
+  }
   const iso = new Date(now).toISOString();
   weight_kg = Math.round(weight_kg * 100) / 100;
   const entry: LocalSet = {
@@ -156,11 +167,17 @@ export function addSet(exercise_id: string, weight_kg: number, reps: number): Lo
   return entry;
 }
 
-export function editSet(log_id: string, weight_kg: number, reps: number) {
+/** Change weight/reps, and optionally move the set to another exercise. */
+export function editSet(log_id: string, weight_kg: number, reps: number, exercise_id?: string) {
   update((s) => {
     const target = s.sets.find((x) => x.log_id === log_id);
     if (!target) return s;
-    const sets = s.sets.map((x) => (x.log_id === log_id ? { ...x, weight_kg, reps, error: undefined, state: x.state === 'error' ? 'pending' : x.state } : x));
+    let sets = s.sets.map((x) =>
+      x.log_id === log_id
+        ? { ...x, weight_kg, reps, exercise_id: exercise_id ?? x.exercise_id, error: undefined, state: x.state === 'error' ? ('pending' as const) : x.state }
+        : x,
+    );
+    if (exercise_id && exercise_id !== target.exercise_id) sets = renumberLocal(sets, target.session_id);
     const queuedLog = s.outbox.some((o) => o.kind === 'log' && o.log_id === log_id);
     // A set still waiting to be sent just goes with its new values; an error set gets another try.
     // While a sync is running its log may already be on the wire with the old values: follow up with an edit.
@@ -191,6 +208,25 @@ export function deleteSet(log_id: string) {
 
 // ------------------------------------------------------------------ server truth
 
+/**
+ * Bring a set from an earlier session (from the history list) into the store so it can be
+ * edited or deleted like any other. It leaves again at the next bootstrap once nothing is queued.
+ */
+export function adoptSet(row: LogRow) {
+  if (setsStore.get().sets.some((x) => x.log_id === row.log_id)) return;
+  const entry: LocalSet = {
+    log_id: row.log_id,
+    logged_at_utc: row.logged_at_utc,
+    exercise_id: row.exercise_id,
+    weight_kg: row.weight_kg,
+    reps: row.reps,
+    session_id: row.session_id,
+    set_no: row.set_no,
+    state: 'synced',
+  };
+  update((s) => ({ ...s, sets: [...s.sets, entry] }));
+}
+
 /** Merge a fresh bootstrap: the server's open session is the truth, plus what is still on its way. */
 export function mergeServer(boot: Bootstrap) {
   update((s) => {
@@ -214,7 +250,7 @@ export function mergeServer(boot: Bootstrap) {
       };
       // Local edits/deletes not yet sent win over the server copy.
       if (mine && (queued.get(l.log_id) === 'edit' || queued.get(l.log_id) === 'delete')) {
-        return { ...base, weight_kg: mine.weight_kg, reps: mine.reps, deleted: mine.deleted, set_no: mine.set_no };
+        return { ...base, exercise_id: mine.exercise_id, weight_kg: mine.weight_kg, reps: mine.reps, deleted: mine.deleted, set_no: mine.set_no };
       }
       return base;
     });
@@ -248,6 +284,8 @@ export async function sync(): Promise<void> {
   const st = setsStore.get();
   if (st.syncing || !st.outbox.length || !isConfigured()) return;
   setsStore.set((s) => ({ ...s, syncing: true }));
+  // Edits, deletes and sets added to earlier sessions change "Last time": reload it afterwards.
+  let needRefresh = false;
   try {
     while (setsStore.get().outbox.length) {
       const { outbox, sets } = setsStore.get();
@@ -268,6 +306,7 @@ export async function sync(): Promise<void> {
           payload.push({ log_id: x.log_id, logged_at_utc: x.logged_at_utc, exercise_id: x.exercise_id, weight_kg: x.weight_kg, reps: x.reps, ...(old ? { backfill: true } : {}) });
         }
         const res = payload.length ? await api.logBatch(payload) : { results: [], changed: [] };
+        if (payload.some((p) => Date.now() - Date.parse(p.logged_at_utc) > 15 * 60_000)) needRefresh = true;
         const byId = new Map(res.results.map((r) => [r.log_id, r]));
         const sent = new Set(ids);
         update((s) => {
@@ -286,11 +325,13 @@ export async function sync(): Promise<void> {
       try {
         if (op.kind === 'edit') {
           const x = sets.find((y) => y.log_id === op.log_id);
-          if (x) await api.editLog(op.log_id, { weight_kg: x.weight_kg, reps: x.reps });
-          update((s) => ({ ...s, outbox: s.outbox.filter((o) => o !== op) }));
+          const r = x ? await api.editLog(op.log_id, { weight_kg: x.weight_kg, reps: x.reps, exercise_id: x.exercise_id }) : null;
+          update((s) => ({ ...s, sets: applyAssignments(s.sets, r?.changed ?? []), outbox: s.outbox.filter((o) => o !== op) }));
+          needRefresh = true;
         } else {
           const r = await api.deleteLog(op.log_id);
           update((s) => ({ ...s, sets: applyAssignments(s.sets, r.changed), outbox: s.outbox.filter((o) => o !== op) }));
+          needRefresh = true;
         }
       } catch (err) {
         if (err instanceof ApiError && PERMANENT.has(err.code)) {
@@ -303,6 +344,7 @@ export async function sync(): Promise<void> {
     }
     failures = 0;
     setsStore.set((s) => ({ ...s, syncing: false, lastError: null, failingSince: null }));
+    if (needRefresh) void refresh();
   } catch (err) {
     failures++;
     const msg = err instanceof ApiError ? err.message : String(err);

@@ -21,7 +21,8 @@ export function Screen(props: { top?: ComponentChildren; children: ComponentChil
   );
 }
 
-export function ButtonGrid({ nodes }: { nodes: TreeNode[] }) {
+/** One column of buttons. `onTap` replaces the default (open the category / the exercise). */
+export function ButtonGrid({ nodes, onTap }: { nodes: TreeNode[]; onTap?: (n: TreeNode) => void }) {
   if (!nodes.length) return <p class="empty">No buttons here yet.</p>;
   return (
     <div class="grid-wrap">
@@ -32,7 +33,7 @@ export function ButtonGrid({ nodes }: { nodes: TreeNode[] }) {
             type="button"
             class={`tile ${n.kind}`}
             data-node={n.node_id}
-            onClick={() => navigate(n.kind === 'category' ? { name: 'cat', id: n.node_id } : { name: 'ex', id: n.node_id })}
+            onClick={() => (onTap ? onTap(n) : navigate(n.kind === 'category' ? { name: 'cat', id: n.node_id } : { name: 'ex', id: n.node_id }))}
           >
             <span class="lbl">{n.label}</span>
             {n.kind === 'category' ? (

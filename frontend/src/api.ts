@@ -1,5 +1,5 @@
 import { config } from './config';
-import type { Bootstrap, LogRow } from './types';
+import type { Bootstrap, LogRow, TreeNode } from './types';
 
 export class ApiError extends Error {
   constructor(
@@ -80,7 +80,9 @@ export const api = {
     request<{ sets: LogRow[] }>({ method: 'GET', params: { action: 'history', exercise_id, limit: String(limit) } }),
   log: (l: LogInput) => request<LogResult & { changed: Assignment[] }>({ method: 'POST', body: { action: 'log', ...l } }),
   logBatch: (logs: LogInput[]) => request<{ results: LogResult[]; changed: Assignment[] }>({ method: 'POST', body: { action: 'logBatch', logs } }),
-  editLog: (log_id: string, patch: { weight_kg?: number; reps?: number }) =>
-    request<{ log: LogRow }>({ method: 'POST', body: { action: 'editLog', log_id, ...patch } }),
+  editLog: (log_id: string, patch: { weight_kg?: number; reps?: number; exercise_id?: string }) =>
+    request<{ log: LogRow; changed?: Assignment[] }>({ method: 'POST', body: { action: 'editLog', log_id, ...patch } }),
+  saveTree: (baseVersion: number, nodes: TreeNode[]) =>
+    request<{ treeVersion: number; tree: TreeNode[] }>({ method: 'POST', body: { action: 'saveTree', baseVersion, nodes } }),
   deleteLog: (log_id: string) => request<{ changed: Assignment[] }>({ method: 'POST', body: { action: 'deleteLog', log_id } }),
 };

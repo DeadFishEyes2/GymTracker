@@ -760,6 +760,27 @@ html.compact .value .unit {
   white-space: nowrap;
 }
 
+/* Headings inside the sets list (This session, Yesterday, Tue 8 Dec) */
+.list-h {
+  margin: 12px 2px 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.set-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tap-gap);
+}
+
+/* A choice in a list (which day) */
+.set-row.pick {
+  font-weight: 600;
+}
+
 /* ------------------------------------------------------------ numpad */
 
 .sheet-backdrop {
